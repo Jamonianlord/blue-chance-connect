@@ -3,3 +3,7 @@
 
 /*
   cache-control: no-cache
+
+/sitemap.xml
+  Cache-Control: public, max-age=3600, s-maxage=86400
+  Content-Type: application/xml
