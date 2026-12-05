@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { AuthProvider } from "@/lib/auth";
+import { StartChatProvider } from "@/lib/start-chat";
 import { ThemeProvider, themeInitScript } from "@/lib/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -149,11 +150,13 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <TooltipProvider>
-            <Outlet />
-            <Footer />
-          </TooltipProvider>
-          <Toaster richColors position="top-center" />
+          <StartChatProvider>
+            <TooltipProvider>
+              <Outlet />
+              <Footer />
+            </TooltipProvider>
+            <Toaster richColors position="top-center" />
+          </StartChatProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

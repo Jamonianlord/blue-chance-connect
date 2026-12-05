@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
+import { ensureGuestSession, useAuth } from "@/lib/auth";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { SignedImage } from "@/components/SignedImage";
@@ -816,11 +816,11 @@ function DiscoveryFeed() {
 
   useEffect(() => {
     if (authLoading || !user) {
-      if (!user) navigate({ to: "/auth" });
+      if (!user) ensureGuestSession();
       return;
     }
     loadFeed();
-  }, [user, authLoading, navigate, loadFeed]);
+  }, [user, authLoading, loadFeed]);
 
   const sendFriendRequest = async (targetUserId: string) => {
     if (!user || !targetUserId) return;
@@ -993,7 +993,7 @@ function MeetPage() {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate({ to: "/auth" });
+      ensureGuestSession();
       return;
     }
 

@@ -29,6 +29,8 @@ export function Footer() {
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Company</h4>
             <ul className="mt-3 space-y-2 text-sm">
+              <li><Link to="/meet" className="text-muted-foreground hover:text-foreground">Meet</Link></li>
+              <li><Link to="/groups" className="text-muted-foreground hover:text-foreground">Groups</Link></li>
               <li><Link to="/blog" className="text-muted-foreground hover:text-foreground">Blog</Link></li>
               <li><Link to="/support" className="text-muted-foreground hover:text-foreground">Support</Link></li>
               <li>

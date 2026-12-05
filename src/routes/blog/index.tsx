@@ -208,7 +208,7 @@ function BlogIndexPage() {
             <div className="relative z-10">
               <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl mb-3">Ready to meet someone new?</h2>
               <p className="text-lg text-muted-foreground mb-6 max-w-xl mx-auto">One click, one match, one chance. Start a real conversation right now.</p>
-              <Link to="/auth" className="btn-pop inline-flex items-center justify-center rounded-full bg-[var(--brand)] px-8 py-3 text-base font-semibold text-[var(--brand-foreground)]">
+              <Link to="/" className="btn-pop inline-flex items-center justify-center rounded-full bg-[var(--brand)] px-8 py-3 text-base font-semibold text-[var(--brand-foreground)]">
                 Get started
               </Link>
             </div>

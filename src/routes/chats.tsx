@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
+import { ensureGuestSession, useAuth } from "@/lib/auth";
 import { Header } from "@/components/Header";
+import { UpgradeCard } from "@/components/UpgradeCard";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/SignedImage";
 import {
@@ -80,7 +81,7 @@ function previewText(f: FriendRow, meId: string | undefined) {
 }
 
 function ChatsPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, isGuest } = useAuth();
   const navigate = useNavigate();
   const [friends, setFriends] = useState<FriendRow[]>([]);
   const [requests, setRequests] = useState<RequestRow[]>([]);
@@ -88,8 +89,8 @@ function ChatsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!authLoading && !user) navigate({ to: "/auth" });
-  }, [authLoading, user, navigate]);
+    if (!authLoading && !user) ensureGuestSession();
+  }, [authLoading, user]);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -105,7 +106,10 @@ function ChatsPage() {
   }, [user]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || isGuest) {
+      if (isGuest) setLoading(false);
+      return;
+    }
     load();
     const handleVisibility = () => {
       if (document.visibilityState === "visible") load();
@@ -206,6 +210,18 @@ function ChatsPage() {
               </div>
             ))}
           </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (isGuest) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="mx-auto max-w-lg px-4 py-8">
+          <h1 className="mb-4 text-xl font-bold">Friends</h1>
+          <UpgradeCard />
         </main>
       </div>
     );

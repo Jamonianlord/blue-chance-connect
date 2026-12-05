@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { useAuth } from "@/lib/auth";
+import { ensureGuestSession, useAuth } from "@/lib/auth";
 import { Mp3Encoder } from "@breezystack/lamejs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +47,7 @@ import { GameCard } from "@/components/chat-games/GameCard";
 import type { GameType } from "@/components/chat-games/types";
 import { Logo } from "@/components/Logo";
 import { SignedImage, Avatar } from "@/components/SignedImage";
+import { UpgradeCard } from "@/components/UpgradeCard";
 
 export const Route = createFileRoute("/chat/$chatId")({
   component: ChatPage,
@@ -280,6 +281,7 @@ function ChatPage() {
   const [friendshipStatus, setFriendshipStatus] = useState<FriendshipStatus>("none");
   const [friendshipId, setFriendshipId] = useState<string | null>(null);
   const [friendBusy, setFriendBusy] = useState(false);
+  const [showUpgrade, setShowUpgrade] = useState(false);
   const [ending, setEnding] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
@@ -313,8 +315,8 @@ function ChatPage() {
   const presenceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (!authLoading && !user) navigate({ to: "/auth" });
-  }, [authLoading, user, navigate]);
+    if (!authLoading && !user) ensureGuestSession();
+  }, [authLoading, user]);
 
   useEffect(() => {
     if (!user) return;
@@ -550,7 +552,6 @@ const send = async () => {
       setMessages((cur) => cur.filter((m) => m.id !== tempId));
     } else if (data) {
       setMessages((cur) => cur.map((m) => (m.id === tempId ? (data as Message) : m)));
-      (supabase as any).from("analytics_events").insert({ user_id: user.id, event_type: "message_sent" });
     }
     setSending(false);
   };
@@ -895,10 +896,18 @@ const send = async () => {
 
   const addFriend = async () => {
     if (!user || !partnerId || friendBusy) return;
+    if (user.is_anonymous) {
+      setShowUpgrade(true);
+      return;
+    }
     setFriendBusy(true);
     const { data, error } = await (supabase as any).rpc("send_friend_request", { p_addressee_id: partnerId });
     setFriendBusy(false);
     if (error) {
+      if (error.message?.includes("Create a free account to add friends")) {
+        setShowUpgrade(true);
+        return;
+      }
       // Handle duplicate key error gracefully
       if (error.code === '23505' || error.message?.includes('duplicate key') || error.message?.includes('already exists')) {
         toast('Friend request already sent!');
@@ -1333,7 +1342,6 @@ onContextMenu={mine ? (e) => { e.preventDefault(); openContextMenu(e, m.id); } :
               </Button>
               <div className="relative">
                 <Button
-                  id="btn-game-picker"
                   type="button"
                   onClick={() => setShowGamePicker((o) => !o)}
                   disabled={uploading || ended}
@@ -1410,7 +1418,25 @@ onContextMenu={mine ? (e) => { e.preventDefault(); openContextMenu(e, m.id); } :
          </div>
        )}
 
-{contextMenuId && (
+{showUpgrade && (
+         <div
+           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+           onClick={() => setShowUpgrade(false)}
+         >
+           <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+             <UpgradeCard compact />
+             <Button
+               variant="ghost"
+               className="mt-2 w-full rounded-full text-white/80 hover:text-white"
+               onClick={() => setShowUpgrade(false)}
+             >
+               Close
+             </Button>
+           </div>
+         </div>
+       )}
+
+       {contextMenuId && (
           <div
             className="fixed z-[60] rounded-lg border border-border bg-card shadow-lg py-1 min-w-[140px]"
             style={{ left: contextMenuX, top: contextMenuY }}

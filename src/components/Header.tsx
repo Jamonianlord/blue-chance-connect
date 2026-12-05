@@ -1,19 +1,21 @@
 ﻿import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
-import { ThemeToggle } from "./ThemeToggle";
 import { useAuth } from "@/lib/auth";
+import { useStartChat } from "@/lib/start-chat";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, MessageCircle, Users, Heart } from "lucide-react";
+import { LogOut, User as UserIcon, MessageCircle, Home, LifeBuoy, Menu, X } from "lucide-react";
 import { toast } from "sonner";
 
 export function Header() {
-  const { user, signOut } = useAuth();
+  const { user, isGuest, signOut } = useAuth();
+  const { openStartChat } = useStartChat();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [pendingCount, setPendingCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const currentChatId = pathname.startsWith("/chat/") ? pathname.replace("/chat/", "") : null;
 
@@ -39,7 +41,7 @@ export function Header() {
   }, [user, unreadCount]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || isGuest) return;
     let cancelled = false;
     const load = async () => {
       const { count } = await supabase
@@ -111,121 +113,119 @@ export function Header() {
       cancelled = true;
       supabase.removeChannel(channel);
     };
-  }, [user, currentChatId, navigate]);
+  }, [user, isGuest, currentChatId, navigate]);
 
   const badgeCount = pendingCount + unreadCount;
+  const upgraded = !!user && !isGuest;
 
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    if (user) document.body.classList.add("has-tabbar");
-    else document.body.classList.remove("has-tabbar");
-    return () => document.body.classList.remove("has-tabbar");
-  }, [user]);
+    setMenuOpen(false);
+  }, [pathname]);
 
-  const navLinks = [
+  const navItems = [
+    { to: "/", label: "Home", icon: Home, badge: false },
     { to: "/chats", label: "Friends", icon: MessageCircle, badge: true },
-    { to: "/meet", label: "Meet", icon: Heart, badge: false },
-    { to: "/groups", label: "Groups", icon: Users, badge: false },
-    { to: "/profile", label: "Profile", icon: UserIcon, badge: false },
+    { to: "/support", label: "Support", icon: LifeBuoy, badge: false },
   ] as const;
 
-  const isActive = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
+  const isActive = (to: string) =>
+    to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
 
   return (
-    <>
-      <header className="sticky top-0 z-40 w-full border-b border-blue-500/10 bg-background/60 shadow-[0_1px_0_0_rgba(59,130,246,0.08)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link to="/" className="shrink-0">
-            <Logo />
-          </Link>
-          <nav className="flex items-center gap-1 sm:gap-2">
-            {user ? (
-              <>
-                <div className="hidden items-center gap-1 md:flex md:gap-2">
-                  {navLinks.map(({ to, label, icon: Icon, badge }) => (
-                    <Button
-                      key={to}
-                      asChild
-                      variant="ghost"
-                      size="sm"
-                      className={`relative text-sm font-medium transition-all duration-200 ease-out hover:text-[var(--brand)] ${
-                        isActive(to) ? "nav-active-underline text-[var(--brand)]" : ""
-                      }`}
-                    >
-                      <Link to={to}>
-                        <Icon className="h-4 w-4" width={16} height={16} />
-                        <span>{label}</span>
-                        {badge && badgeCount > 0 && (
-                          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold text-white ring-2 ring-background">
-                            {badgeCount > 9 ? "9+" : badgeCount}
-                          </span>
-                        )}
-                      </Link>
-                    </Button>
-                  ))}
-                </div>
-                <ThemeToggle />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="transition-all duration-200 ease-out hover:text-[var(--brand)]"
-                  onClick={async () => {
-                    await signOut();
-                    navigate({ to: "/" });
-                  }}
-                >
-                  <LogOut className="h-4 w-4" width={16} height={16} />
-                  <span className="hidden sm:inline">Sign out</span>
-                </Button>
-              </>
-            ) : (
-              <>
-                <ThemeToggle />
-                <Button asChild size="sm" className="bg-[var(--brand)] transition-all duration-200 ease-out hover:bg-[var(--brand)]/90">
-                  <Link to="/auth">Sign in</Link>
-                </Button>
-              </>
-            )}
-          </nav>
-        </div>
-      </header>
+    <header className="sticky top-0 z-40 w-full border-b border-blue-500/10 bg-background/60 shadow-[0_1px_0_0_rgba(59,130,246,0.08)] backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4">
+        <Link to="/" className="shrink-0">
+          <Logo />
+        </Link>
 
-      {user && (
-        <nav className="tabbar fixed bottom-0 left-0 right-0 z-50 border-t border-border/60 bg-background/80 backdrop-blur-xl md:hidden">
-          <ul className="mx-auto grid max-w-md grid-cols-4">
-            {navLinks.map(({ to, label, icon: Icon, badge }) => {
-              const active = isActive(to);
-              return (
-                <li key={to}>
-                  <Link
-                    to={to}
-                    className={`relative flex flex-col items-center gap-0.5 px-1 py-2.5 text-[11px] font-medium transition-all duration-200 ease-out ${
-                      active ? "text-[var(--brand)]" : "text-muted-foreground"
-                    }`}
-                  >
-                    {active && (
-                      <span
-                        aria-hidden
-                        className="absolute top-1 h-1 w-1 rounded-full bg-[var(--brand)] shadow-[0_0_8px_var(--brand)]"
-                      />
-                    )}
-                    <span className="relative mt-1.5">
-                      <Icon className="h-5 w-5" width={20} height={20} />
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <Button
+            size="sm"
+            onClick={() => openStartChat()}
+            className="brand-gradient brand-glow h-9 rounded-full px-4 text-sm font-semibold text-white hover:opacity-95"
+          >
+            Start chatting
+          </Button>
+
+          <div className="relative">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9 rounded-full text-foreground hover:bg-muted"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label="Menu"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
+
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
+                <div className="absolute right-0 top-11 z-50 w-56 overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-xl">
+                  {navItems.map(({ to, label, icon: Icon, badge }) => (
+                    <Link
+                      key={to}
+                      to={to}
+                      className={
+                        "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors " +
+                        (isActive(to)
+                          ? "bg-[var(--brand-soft)] text-[var(--brand)]"
+                          : "text-foreground hover:bg-muted")
+                      }
+                    >
+                      <Icon className="h-4 w-4" width={16} height={16} />
+                      <span className="flex-1">{label}</span>
                       {badge && badgeCount > 0 && (
-                        <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[9px] font-bold text-white ring-2 ring-background">
+                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold text-white">
                           {badgeCount > 9 ? "9+" : badgeCount}
                         </span>
                       )}
-                    </span>
-                    <span>{label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      )}
-    </>
+                    </Link>
+                  ))}
+
+                  <div className="my-1 h-px bg-border" />
+
+                  {upgraded ? (
+                    <>
+                      <Link
+                        to="/profile"
+                        className={
+                          "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors " +
+                          (isActive("/profile")
+                            ? "bg-[var(--brand-soft)] text-[var(--brand)]"
+                            : "text-foreground hover:bg-muted")
+                        }
+                      >
+                        <UserIcon className="h-4 w-4" width={16} height={16} />
+                        Account
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await signOut();
+                          navigate({ to: "/" });
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                      >
+                        <LogOut className="h-4 w-4" width={16} height={16} />
+                        Sign out
+                      </button>
+                    </>
+                  ) : (
+                    <Link
+                      to="/auth"
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                    >
+                      <UserIcon className="h-4 w-4" width={16} height={16} />
+                      Sign in
+                    </Link>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
   );
 }
-

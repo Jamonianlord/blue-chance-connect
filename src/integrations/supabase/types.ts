@@ -352,7 +352,7 @@ export type Database = {
     Enums: {
       chat_type_enum: "random" | "friend"
       friendship_status: "pending" | "accepted" | "declined"
-      gender_type: "male" | "female" | "other"
+      gender_type: "male" | "female" | "other" | "any"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -482,7 +482,7 @@ export const Constants = {
     Enums: {
       chat_type_enum: ["random", "friend"],
       friendship_status: ["pending", "accepted", "declined"],
-      gender_type: ["male", "female", "other"],
+      gender_type: ["male", "female", "other", "any"],
     },
   },
 } as const

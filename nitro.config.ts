@@ -15,7 +15,7 @@ export default defineConfig({
   routeRules: {
     "/sitemap.xml": {
       headers: {
-        "Cache-Control": "public, max-age=3600, s-maxage=86400",
+        "Cache-Control": "public, max-age=86400",
       },
     },
   },
